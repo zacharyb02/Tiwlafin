@@ -13,6 +13,16 @@ Every guest takes photos with their own phone. The organizer gets the whole part
 
 Built in a 2-hour timed session at the AI First meetup (14 Dec 2026), with Claude Code.
 
+## Screenshots
+
+| Home (FR) | Home (EN) | Guest page |
+|---|---|---|
+| <img src="docs/screenshots/home.png" width="260" alt="Home page in French"> | <img src="docs/screenshots/home-en.png" width="260" alt="Home page in English"> | <img src="docs/screenshots/guest.png" width="260" alt="Guest page with the take-a-photo button"> |
+
+**The wall** (room screen, before the first photo):
+
+<img src="docs/screenshots/wall.png" width="800" alt="The wall waiting for the first photo, with a large QR code">
+
 ## Features
 
 **Guests**

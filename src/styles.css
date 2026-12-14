@@ -496,3 +496,9 @@ button.print-image { display: block; width: 100%; padding: 0; border: 0; cursor:
 }
 .lightbox-count { color: rgba(255, 255, 255, 0.7); font-size: 0.95rem; }
 .lightbox-error { width: 100%; text-align: center; color: #ffb7b2; font-weight: 500; }
+
+/* Never squash the logo when the nav is crowded (longer French labels) */
+.nav-brand { flex-shrink: 0; }
+.nav-brand .logo-full { width: auto; max-width: none; }
+.nav-links a, .nav-links button { white-space: nowrap; }
+@media (max-width: 520px) { .nav-links a, .nav-links button { padding: 0 0.4rem; } }
