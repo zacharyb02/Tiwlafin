@@ -10,6 +10,7 @@ export default function HomePage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [events, setEvents] = useState<EventRow[]>([])
+  const [code, setCode] = useState('')
 
   const userId = isOrganizer(session) ? session!.user.id : null
 
@@ -24,7 +25,7 @@ export default function HomePage() {
       .then(({ data }) => setEvents(data ?? []))
   }, [userId])
 
-  async function onSubmit(e: React.FormEvent) {
+  async function onCreate(e: React.FormEvent) {
     e.preventDefault()
     if (!name.trim()) return
     setBusy(true)
@@ -37,68 +38,102 @@ export default function HomePage() {
     setBusy(false)
     if (error || !data) {
       console.error(error)
-      setError(navigator.onLine ? 'Impossible de créer la soirée, réessayez.' : 'Pas de réseau, réessayez.')
+      setError(navigator.onLine ? 'La soirée n’a pas pu être créée. Réessayez.' : 'Pas de réseau. Réessayez une fois connecté.')
       return
     }
     window.location.hash = `#/admin/${data.id}`
   }
 
-  if (session === undefined) {
-    return <main className="page center"><p className="muted">Chargement…</p></main>
+  function onJoin(e: React.FormEvent) {
+    e.preventDefault()
+    const c = code.trim().toLowerCase()
+    if (c) window.location.hash = `#/e/${encodeURIComponent(c)}`
   }
 
   return (
-    <main className="page narrow">
-      <h1>Pellicule</h1>
-      <p>L'appareil photo jetable de votre soirée. Créez-la, imprimez le QR code, vos invités font le reste.</p>
+    <main className="home">
+      <header className="band band-home">
+        <h1 className="display brand-title">Tiwlafin</h1>
+        <p className="tagline">
+          L'appareil photo jetable de votre soirée. Chaque invité photographie avec son téléphone, et vous retrouvez
+          toute la soirée au même endroit.
+        </p>
+      </header>
 
-      {!userId ? (
-        <LoginForm />
-      ) : (
-        <>
-          <form className="form" onSubmit={onSubmit}>
-            <h2>Nouvelle soirée</h2>
-            <label>
-              Nom de la soirée
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Les 30 ans de Léa"
-                required
-                maxLength={80}
-              />
-            </label>
-            <label>
-              Date
-              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-            </label>
-            <button className="btn" disabled={busy || !name.trim()}>
-              {busy ? 'Création…' : 'Créer la soirée'}
-            </button>
-            {error && <p className="status error">{error}</p>}
-          </form>
+      <div className="home-body">
+        <form className="join" onSubmit={onJoin}>
+          <label htmlFor="code">Vous êtes invité ? Entrez le code de la soirée</label>
+          <div className="join-row">
+            <input
+              id="code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="ex. 21f4e99897"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+            <button className="btn" disabled={!code.trim()}>Rejoindre</button>
+          </div>
+        </form>
 
-          {events.length > 0 && (
-            <section className="my-events">
-              <h2>Mes soirées</h2>
-              <ul>
-                {events.map((ev) => (
-                  <li key={ev.id}>
-                    <a href={`#/admin/${ev.id}`}>
-                      {ev.name}
-                      {ev.event_date && <span className="muted"> · {ev.event_date}</span>}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
+        <section className="organizer">
+          {session === undefined ? null : !userId ? (
+            <>
+              <h2 className="section-title">Vous organisez ?</h2>
+              <LoginForm />
+            </>
+          ) : (
+            <>
+              <h2 className="section-title">Nouvelle soirée</h2>
+              <form className="form" onSubmit={onCreate}>
+                <label>
+                  Nom de la soirée
+                  <input
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Les 30 ans de Léa"
+                    required
+                    maxLength={80}
+                  />
+                </label>
+                <label>
+                  Date
+                  <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+                </label>
+                <button className="btn" disabled={busy || !name.trim()}>
+                  {busy ? 'Création…' : 'Créer la soirée'}
+                </button>
+                {error && <p className="status error">{error}</p>}
+              </form>
+
+              {events.length > 0 && (
+                <>
+                  <h2 className="section-title">Mes soirées</h2>
+                  <ul className="my-events">
+                    {events.map((ev) => (
+                      <li key={ev.id}>
+                        <a href={`#/admin/${ev.id}`}>
+                          <span className="ev-name">{ev.name}</span>
+                          {ev.event_date && <span className="ev-date">{formatDate(ev.event_date)}</span>}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+
+              <p className="signout">
+                <button className="link" onClick={() => supabase.auth.signOut()}>Se déconnecter</button>
+              </p>
+            </>
           )}
-
-          <p className="center">
-            <button className="link" onClick={() => supabase.auth.signOut()}>Se déconnecter</button>
-          </p>
-        </>
-      )}
+        </section>
+      </div>
     </main>
   )
+}
+
+function formatDate(d: string) {
+  return new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 }

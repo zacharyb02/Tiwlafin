@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { joinEvent, supabase, withSignedUrls, type EventRow, type Photo, type PhotoRow } from '../lib/supabase'
 import { guestLink } from '../components/QrCard'
+import { stamp } from '../components/Print'
 
 const SLIDE_MS = 5000
 const POLL_MS = 10000
@@ -191,31 +192,49 @@ export default function WallPage({ code }: { code: string }) {
 
   if (notFound) {
     return (
-      <main className="wall center-all">
-        <h1>Soirée introuvable</h1>
+      <main className="wall">
+        <div className="wall-empty">
+          <h1 className="display">Soirée introuvable</h1>
+        </div>
       </main>
     )
   }
 
   return (
-    <main className={`wall ${idle ? 'idle' : ''}`}>
-      {previous && <img key={previous.id + '-prev'} className="wall-photo" src={previous.url} alt="" />}
-      {current && <img key={current.id} className="wall-photo fade-in" src={current.url} alt="" />}
-
-      {!current && event && (
-        <div className="center-all wall-empty">
-          <h1>{event.name}</h1>
-          <p>Scannez le QR code et envoyez la première photo 📷</p>
+    <main className={`wall${idle ? ' idle' : ''}`}>
+      {previous && (
+        <div key={previous.id + '-prev'} className="wall-slide">
+          <div className="wall-frame">
+            <img className="wall-photo" src={previous.url} alt="" />
+            <span className="stamp wall-stamp">{stamp(previous.created_at, true)}</span>
+          </div>
+        </div>
+      )}
+      {current && (
+        <div key={current.id} className="wall-slide fade-in">
+          <div className="wall-frame">
+            <img className="wall-photo" src={current.url} alt="" />
+            <span className="stamp wall-stamp">{stamp(current.created_at, true)}</span>
+          </div>
         </div>
       )}
 
-      {event && (
+      {!current && event && (
+        <div className="wall-empty">
+          <h1 className="display">{event.name}</h1>
+          {qr && <img className="wall-empty-qr" src={qr} alt="QR code de la soirée" />}
+          <p>La pellicule est vide. Scannez ce QR code et envoyez la première photo.</p>
+        </div>
+      )}
+
+      {event && current && (
         <aside className="wall-corner">
           {qr && <img src={qr} alt="QR code de la soirée" />}
-          <div>
+          <p>
             <strong>{event.name}</strong>
-            <span>{count} 📷</span>
-          </div>
+            Scannez pour envoyer vos photos
+            <span className="wall-count">{count} photo{count > 1 ? 's' : ''}</span>
+          </p>
         </aside>
       )}
 

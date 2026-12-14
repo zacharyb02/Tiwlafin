@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   BUCKET,
   joinEvent,
@@ -8,6 +8,7 @@ import {
   type Photo,
 } from '../lib/supabase'
 import { compressImage } from '../lib/image'
+import Print, { CameraIcon } from '../components/Print'
 
 type Status = 'idle' | 'uploading' | 'done' | 'error'
 
@@ -17,6 +18,8 @@ export default function GuestPage({ code }: { code: string }) {
   const [photos, setPhotos] = useState<Photo[]>([])
   const [status, setStatus] = useState<Status>('idle')
   const [message, setMessage] = useState('')
+  const [freshId, setFreshId] = useState<string | null>(null)
+  const lastDone = useRef(0)
 
   // 1. Join the party with its code (anonymous session), then read it
   useEffect(() => {
@@ -74,6 +77,7 @@ export default function GuestPage({ code }: { code: string }) {
     e.target.value = '' // allow picking the same file again
     if (!file || !event) return
 
+    lastDone.current = 0
     setStatus('uploading')
     setMessage('Préparation de la photo…')
     const path = `${event.id}/${crypto.randomUUID()}.jpg`
@@ -95,9 +99,19 @@ export default function GuestPage({ code }: { code: string }) {
 
       // Show it at the top right away, then refresh the rest quietly
       const [fresh] = await withSignedUrls([row])
-      if (fresh) setPhotos((prev) => [fresh, ...prev.filter((p) => p.id !== fresh.id)])
+      if (fresh) {
+        setPhotos((prev) => [fresh, ...prev.filter((p) => p.id !== fresh.id)])
+        setFreshId(fresh.id)
+      }
       setStatus('done')
-      setMessage('Envoyée !')
+      setMessage('Envoyée ! Elle est dans la pellicule.')
+      const stamp = Date.now()
+      lastDone.current = stamp
+      setTimeout(() => {
+        if (lastDone.current !== stamp) return // a newer upload took over
+        setStatus('idle')
+        setMessage('')
+      }, 4000)
       loadPhotos(event.id)
     } catch (err) {
       console.error(err)
@@ -112,17 +126,17 @@ export default function GuestPage({ code }: { code: string }) {
 
   if (notFound) {
     return (
-      <main className="page center">
-        <h1>Soirée introuvable</h1>
-        <p className="muted">Vérifiez le lien ou le QR code.</p>
+      <main className="screen-message">
+        <h1 className="display">Soirée introuvable</h1>
+        <p>Le lien est peut-être incomplet. Scannez à nouveau le QR code de la soirée.</p>
       </main>
     )
   }
 
   if (!event) {
     return (
-      <main className="page center">
-        <p className="muted">{message || 'Chargement…'}</p>
+      <main className="screen-message">
+        <p>{message || 'Ouverture de la soirée…'}</p>
         {message && (
           <button className="btn" onClick={() => window.location.reload()}>Réessayer</button>
         )}
@@ -130,38 +144,49 @@ export default function GuestPage({ code }: { code: string }) {
     )
   }
 
+  const busy = status === 'uploading'
+
   return (
-    <main className="page">
-      <h1>{event.name}</h1>
+    <main className="guest">
+      <header className="band">
+        <p className="brand">Tiwlafin</p>
+        <h1 className="display">{event.name}</h1>
 
-      <label className={`big-button ${status === 'uploading' ? 'busy' : ''}`}>
-        {status === 'uploading' ? (
-          <>
-            <span className="spinner" aria-hidden /> Envoi…
-          </>
+        <label className={`shutter${busy ? ' busy' : ''}`}>
+          <span className="shutter-disc">
+            <CameraIcon />
+          </span>
+          <span className="shutter-label">{busy ? 'Envoi…' : 'Prendre une photo'}</span>
+          <input
+            className="visually-hidden"
+            type="file"
+            accept="image/*"
+            onChange={onPick}
+            disabled={busy}
+          />
+        </label>
+
+        <p className={`status ${status}`} role="status" aria-live="polite">
+          {message}
+        </p>
+      </header>
+
+      <section className="prints">
+        {photos.length === 0 ? (
+          <p className="empty">Aucune photo pour l'instant. La première, c'est vous ?</p>
         ) : (
-          '📷 Prendre une photo'
+          <>
+            <p className="count">
+              {photos.length} photo{photos.length > 1 ? 's' : ''} dans la pellicule
+            </p>
+            <div className="print-grid">
+              {photos.map((p) => (
+                <Print key={p.id} photo={p} fresh={p.id === freshId} />
+              ))}
+            </div>
+          </>
         )}
-        <input
-          type="file"
-          accept="image/*"
-          onChange={onPick}
-          disabled={status === 'uploading'}
-          hidden
-        />
-      </label>
-
-      {message && <p className={`status ${status}`}>{message}</p>}
-
-      {photos.length === 0 ? (
-        <p className="muted center">Aucune photo pour l'instant. À vous !</p>
-      ) : (
-        <div className="grid">
-          {photos.map((p) => (
-            <img key={p.id} src={p.url} alt="" loading="lazy" />
-          ))}
-        </div>
-      )}
+      </section>
     </main>
   )
 }

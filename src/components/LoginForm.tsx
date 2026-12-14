@@ -30,7 +30,11 @@ export default function LoginForm() {
 
   return (
     <form className="form" onSubmit={onSubmit}>
-      <h2>{mode === 'login' ? 'Connexion organisateur' : 'Créer un compte organisateur'}</h2>
+      <p className="form-intro">
+        {mode === 'login'
+          ? 'Connectez-vous pour créer une soirée et gérer ses photos.'
+          : 'Créez votre compte organisateur. Vos invités, eux, n’ont besoin d’aucun compte.'}
+      </p>
       <label>
         E-mail
         <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { BUCKET, supabase, withSignedUrls, type EventRow, type Photo } from '../lib/supabase'
 import { isOrganizer, useSession } from '../lib/useSession'
 import QrCard from '../components/QrCard'
+import Print from '../components/Print'
 import LoginForm from '../components/LoginForm'
 
 export default function AdminPage({ eventId }: { eventId: string }) {
@@ -53,55 +54,72 @@ export default function AdminPage({ eventId }: { eventId: string }) {
     loadPhotos()
   }
 
-  if (session === undefined) return <main className="page center"><p className="muted">Chargement…</p></main>
+  if (session === undefined) return <main className="screen-message"><p>Chargement…</p></main>
 
   if (!userId) {
     return (
-      <main className="page narrow">
-        <h1>Espace organisateur</h1>
-        <LoginForm />
+      <main className="home">
+        <header className="band band-home">
+          <h1 className="display brand-title">Espace organisateur</h1>
+        </header>
+        <div className="home-body">
+          <LoginForm />
+        </div>
       </main>
     )
   }
 
   if (denied) {
     return (
-      <main className="page center">
-        <h1>Accès réservé</h1>
-        <p className="muted">Cette soirée n'est pas la vôtre.</p>
-        <a className="btn" href="#/">Mes soirées</a>
+      <main className="screen-message">
+        <h1 className="display">Accès réservé</h1>
+        <p>Seul l'organisateur de cette soirée peut la gérer.</p>
+        <a className="btn" href="#/">Voir mes soirées</a>
       </main>
     )
   }
 
-  if (!event) return <main className="page center"><p className="muted">Chargement…</p></main>
+  if (!event) return <main className="screen-message"><p>Chargement…</p></main>
 
   return (
-    <main className="page center">
-      <p className="no-print left"><a href="#/">← Mes soirées</a></p>
-      <QrCard name={event.name} code={event.code} />
-      <div className="actions no-print">
-        <button className="btn" onClick={() => window.print()}>🖨️ Imprimer</button>
-        <a className="btn secondary" href={`#/e/${event.code}`}>Page invités</a>
-        <a className="btn secondary" href={`#/e/${event.code}/mur`} target="_blank" rel="noreferrer">
-          📺 Le mur
-        </a>
-      </div>
+    <main className="admin">
+      <nav className="admin-nav no-print">
+        <a href="#/">Mes soirées</a>
+      </nav>
 
-      <section className="no-print">
-        <h2>{photos.length} photo{photos.length > 1 ? 's' : ''}</h2>
-        {message && <p className="status error">{message}</p>}
-        <div className="grid">
-          {photos.map((p) => (
-            <figure key={p.id} className="tile">
-              <img src={p.url} alt="" loading="lazy" />
-              <button className="tile-delete" onClick={() => onDelete(p)} aria-label="Supprimer">
-                🗑️
-              </button>
-            </figure>
-          ))}
-        </div>
-      </section>
+      <div className="admin-layout">
+        <aside className="admin-side">
+          <QrCard name={event.name} code={event.code} />
+          <div className="actions no-print">
+            <button className="btn" onClick={() => window.print()}>Imprimer le QR code</button>
+            <a className="btn secondary" href={`#/e/${event.code}/mur`} target="_blank" rel="noreferrer">
+              Ouvrir le mur
+            </a>
+            <a className="btn secondary" href={`#/e/${event.code}`}>Voir comme un invité</a>
+          </div>
+        </aside>
+
+        <section className="admin-photos no-print">
+          <h2 className="section-title">
+            {photos.length === 0
+              ? 'Pas encore de photo'
+              : `${photos.length} photo${photos.length > 1 ? 's' : ''}`}
+          </h2>
+          {photos.length === 0 && (
+            <p className="empty-admin">Imprimez le QR code et posez-le sur les tables : les photos apparaîtront ici.</p>
+          )}
+          {message && <p className="status error">{message}</p>}
+          <div className="print-grid">
+            {photos.map((p) => (
+              <Print key={p.id} photo={p}>
+                <button className="print-delete" onClick={() => onDelete(p)}>
+                  Supprimer
+                </button>
+              </Print>
+            ))}
+          </div>
+        </section>
+      </div>
     </main>
   )
 }
