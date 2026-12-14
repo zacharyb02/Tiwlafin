@@ -38,7 +38,7 @@ Any static host works (hash routing, no rewrite rules needed).
 
 ## Where each thing lives
 
-- **The app** → static host (public URL: _to fill after deploy_).
+- **The app** → static host (public URL: https://tiwlafin.vercel.app).
 - **The photos** → Supabase Storage, private bucket `photos`, path `{event_id}/{uuid}.jpg`, displayed via signed URLs.
 - **The list** → Supabase Postgres, table `photos` (one row per photo, pointing to its storage path).
 
