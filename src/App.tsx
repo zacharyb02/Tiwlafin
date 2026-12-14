@@ -2,9 +2,13 @@ import { useHashPath } from './lib/router'
 import AdminPage from './pages/AdminPage'
 import GuestPage from './pages/GuestPage'
 import HomePage from './pages/HomePage'
+import WallPage from './pages/WallPage'
 
 export default function App() {
   const path = useHashPath()
+
+  const wall = path.match(/^\/e\/([^/]+)\/mur\/?$/)
+  if (wall) return <WallPage code={decodeURIComponent(wall[1])} />
 
   const guest = path.match(/^\/e\/([^/]+)\/?$/)
   if (guest) return <GuestPage code={decodeURIComponent(guest[1])} />

@@ -83,6 +83,9 @@ export default function AdminPage({ eventId }: { eventId: string }) {
       <div className="actions no-print">
         <button className="btn" onClick={() => window.print()}>🖨️ Imprimer</button>
         <a className="btn secondary" href={`#/e/${event.code}`}>Page invités</a>
+        <a className="btn secondary" href={`#/e/${event.code}/mur`} target="_blank" rel="noreferrer">
+          📺 Le mur
+        </a>
       </div>
 
       <section className="no-print">
