@@ -388,3 +388,51 @@ input:not([type='file']):focus { outline: none; border-color: var(--stone-400); 
   .qr { width: 13cm; }
   .qr-code strong { font-size: 2rem; }
 }
+
+/* ---------- Back button ---------- */
+.back-btn {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  min-height: 44px; padding: 0 1rem 0 0.7rem;
+  border: 0; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  box-shadow: var(--shadow);
+  font: inherit; font-size: 14px; font-weight: 500; color: var(--ink); cursor: pointer;
+  transition: background 0.3s, opacity 0.6s;
+}
+.back-btn:hover { background: #fff; }
+.back-corner, .hero > .back-corner { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 14px; z-index: 2; }
+.wall-back { position: absolute; top: 2vw; left: 2vw; z-index: 3; background: rgba(255, 255, 255, 0.85); }
+.wall.idle .wall-back { opacity: 0; pointer-events: none; }
+.hero-guest { padding-top: max(4.25rem, calc(env(safe-area-inset-top) + 3rem)); }
+
+/* ---------- Danger zone + confirm dialog ---------- */
+.danger-link {
+  display: block; margin: 1.5rem auto 0; min-height: 48px; padding: 0 1rem;
+  background: none; border: 0; border-radius: 999px;
+  font: inherit; font-size: 0.95rem; font-weight: 500; color: var(--err);
+  cursor: pointer; transition: background 0.3s;
+}
+.danger-link:hover { background: #fbeceb; }
+.btn-danger { background: var(--err); color: #fff; }
+.btn-danger:not(:disabled):hover { background: #9a3029; }
+
+.confirm {
+  width: min(92vw, 440px); padding: 2rem 1.75rem 1.5rem;
+  border: 0; border-radius: 2rem; background: var(--bg); color: var(--ink);
+  box-shadow: 0 30px 80px -20px rgba(41, 37, 36, 0.45);
+  text-align: center;
+}
+.confirm[open] { animation: pop 0.45s var(--ease-soft); }
+@keyframes pop { from { opacity: 0; transform: translateY(16px) scale(0.97); } }
+.confirm::backdrop { background: rgba(41, 37, 36, 0.4); backdrop-filter: blur(4px); }
+.confirm-icon {
+  display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 1rem;
+  border-radius: 18px; background: #fbeceb; color: var(--err);
+  font-size: 1.8rem; font-weight: 700; line-height: 1;
+}
+.confirm h2 { font-size: 1.7rem; font-weight: 500; letter-spacing: -0.025em; margin-bottom: 0.75rem; }
+.confirm-body { display: flex; flex-direction: column; gap: 0.6rem; color: var(--muted); }
+.confirm-body strong { color: var(--ink); font-weight: 600; }
+.confirm .status { margin-top: 1rem; }
+.confirm-actions { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; margin-top: 1.5rem; }
+.confirm-actions .btn { flex: 1 1 160px; }

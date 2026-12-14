@@ -3,6 +3,8 @@ import QRCode from 'qrcode'
 import { joinEvent, supabase, withSignedUrls, type EventRow, type Photo, type PhotoRow } from '../lib/supabase'
 import { guestLink } from '../components/QrCard'
 import { Blobs, Logo, stamp } from '../components/Print'
+import BackButton from '../components/BackButton'
+import { isOrganizer, useSession } from '../lib/useSession'
 
 const SLIDE_MS = 5000
 const POLL_MS = 10000
@@ -17,6 +19,8 @@ export default function WallPage({ code }: { code: string }) {
   const [count, setCount] = useState(0)
   const [qr, setQr] = useState('')
   const [idle, setIdle] = useState(false)
+  const [ownerId, setOwnerId] = useState<string | null>(null)
+  const session = useSession()
 
   // Mutable slideshow state (no re-render needed)
   const all = useRef<Photo[]>([]) // every visible photo, newest first
@@ -30,8 +34,11 @@ export default function WallPage({ code }: { code: string }) {
     joinEvent(code)
       .then(async (id) => {
         if (!id) return setNotFound(true)
-        const { data } = await supabase.from('events').select('id, name, event_date, code').eq('id', id).single()
-        if (data) setEvent(data)
+        const { data } = await supabase.from('events').select('id, name, event_date, code, owner_id').eq('id', id).single()
+        if (data) {
+          setEvent(data)
+          setOwnerId(data.owner_id)
+        }
       })
       .catch((err) => console.error(err))
     QRCode.toDataURL(guestLink(code), { width: 400, margin: 1 }).then(setQr).catch(() => {})
@@ -241,6 +248,12 @@ export default function WallPage({ code }: { code: string }) {
         </aside>
       )}
 
+      <BackButton
+        className="wall-back"
+        fallback={
+          event && isOrganizer(session) && session!.user.id === ownerId ? `#/admin/${event.id}` : `#/e/${code}`
+        }
+      />
       <button className="btn wall-fs" onClick={fullscreen}>Plein écran</button>
     </main>
   )

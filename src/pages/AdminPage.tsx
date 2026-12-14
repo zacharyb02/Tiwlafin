@@ -5,6 +5,7 @@ import QrCard from '../components/QrCard'
 import Print, { Blobs } from '../components/Print'
 import Nav from '../components/Nav'
 import LoginForm from '../components/LoginForm'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 export default function AdminPage({ eventId }: { eventId: string }) {
   const session = useSession()
@@ -13,6 +14,9 @@ export default function AdminPage({ eventId }: { eventId: string }) {
   const [denied, setDenied] = useState(false)
   const [photos, setPhotos] = useState<Photo[]>([])
   const [message, setMessage] = useState('')
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   const loadPhotos = useCallback(async () => {
     const { data, error } = await supabase
@@ -53,6 +57,34 @@ export default function AdminPage({ eventId }: { eventId: string }) {
       setMessage('Suppression impossible, réessayez.')
     }
     loadPhotos()
+  }
+
+  async function onDeleteEvent() {
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      // 1. Files: everything under {event_id}/ in the bucket (rows alone would leave orphans)
+      const { data: files, error: listErr } = await supabase.storage
+        .from(BUCKET)
+        .list(eventId, { limit: 1000 })
+      if (listErr) throw listErr
+      const paths = (files ?? []).map((f) => `${eventId}/${f.name}`)
+      for (let i = 0; i < paths.length; i += 100) {
+        const { error } = await supabase.storage.from(BUCKET).remove(paths.slice(i, i + 100))
+        if (error) throw error
+      }
+      // 2. The party: photo rows and memberships go with it (on delete cascade)
+      const { data: gone, error: delErr } = await supabase.from('events').delete().eq('id', eventId).select('id')
+      if (delErr) throw delErr
+      if (!gone?.length) throw new Error('not deleted')
+      window.location.hash = '#/'
+    } catch (err) {
+      console.error(err)
+      setDeleteError(
+        navigator.onLine ? 'La soirée n’a pas pu être supprimée. Réessayez.' : 'Pas de réseau. Réessayez une fois connecté.',
+      )
+      setDeleting(false)
+    }
   }
 
   if (session === undefined) return <main className="screen-message"><Blobs /><p>Chargement…</p></main>
@@ -106,6 +138,9 @@ export default function AdminPage({ eventId }: { eventId: string }) {
             </a>
             <a className="btn btn-ghost" href={`#/e/${event.code}`}>Voir comme un invité</a>
           </div>
+          <button type="button" className="danger-link no-print" onClick={() => setConfirmOpen(true)}>
+            Supprimer la soirée
+          </button>
         </aside>
 
         <section className="admin-photos no-print">
@@ -131,6 +166,31 @@ export default function AdminPage({ eventId }: { eventId: string }) {
           </div>
         </section>
       </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Attention"
+        confirmLabel="Supprimer définitivement"
+        busy={deleting}
+        error={deleteError}
+        onConfirm={onDeleteEvent}
+        onCancel={() => {
+          setConfirmOpen(false)
+          setDeleteError('')
+        }}
+      >
+        <p>
+          Vous allez supprimer <strong>{event.name}</strong>
+          {photos.length > 0 && (
+            <>
+              {' '}
+              et ses <strong>{photos.length} photo{photos.length > 1 ? 's' : ''}</strong>
+            </>
+          )}
+          , pour tout le monde.
+        </p>
+        <p>Le QR code et le lien ne fonctionneront plus. Cette action est définitive.</p>
+      </ConfirmDialog>
     </main>
   )
 }

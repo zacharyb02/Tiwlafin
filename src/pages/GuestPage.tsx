@@ -9,6 +9,7 @@ import {
 } from '../lib/supabase'
 import { compressImage } from '../lib/image'
 import Print, { Blobs, CameraIcon, Logo } from '../components/Print'
+import BackButton from '../components/BackButton'
 
 type Status = 'idle' | 'uploading' | 'done' | 'error'
 
@@ -153,6 +154,7 @@ export default function GuestPage({ code }: { code: string }) {
     <main className="guest">
       <header className="hero hero-guest">
         <Blobs />
+        <BackButton fallback="#/" className="back-corner" />
         <p className="hero-kicker">
           <Logo />
         </p>
