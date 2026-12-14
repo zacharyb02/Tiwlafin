@@ -12,6 +12,25 @@ export const supabase = createClient(url, anonKey)
 
 export const BUCKET = 'photos'
 
+/** Guests: make sure there is a session (invisible anonymous sign-in if none). */
+export async function ensureSession(): Promise<void> {
+  const { data } = await supabase.auth.getSession()
+  if (data.session) return
+  const { error } = await supabase.auth.signInAnonymously()
+  if (error) throw error
+}
+
+/** Join a party by its code; returns the event id, or null if the code is unknown. */
+export async function joinEvent(code: string): Promise<string | null> {
+  await ensureSession()
+  const { data, error } = await supabase.rpc('join_event', { p_code: code })
+  if (error) {
+    if (error.message.includes('unknown code')) return null
+    throw error
+  }
+  return data as string
+}
+
 export type EventRow = {
   id: string
   name: string

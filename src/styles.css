@@ -93,3 +93,19 @@ h1 { font-size: 1.8rem; margin: 0.5rem 0 1rem; }
   .qr-hint { font-size: 1.4rem; }
   .qr { max-width: 14cm; }
 }
+
+h2 { font-size: 1.3rem; margin: 1.5rem 0 0.75rem; }
+.left { text-align: left; }
+.left a, .my-events a { color: #e4572e; }
+.my-events ul { list-style: none; padding: 0; margin: 0; }
+.my-events li a {
+  display: flex; align-items: center; min-height: 52px; padding: 0 1rem; margin-bottom: 0.5rem;
+  background: #fff; border-radius: 12px; text-decoration: none; font-weight: 600;
+}
+.tile { position: relative; margin: 0; }
+.tile img { display: block; }
+.tile-delete {
+  position: absolute; top: 6px; right: 6px; width: 48px; height: 48px;
+  border: 0; border-radius: 50%; background: rgba(255,255,255,0.9);
+  font-size: 1.3rem; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+}

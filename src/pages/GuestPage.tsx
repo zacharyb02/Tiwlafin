@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   BUCKET,
+  joinEvent,
   supabase,
   withSignedUrls,
   type EventRow,
@@ -17,19 +18,28 @@ export default function GuestPage({ code }: { code: string }) {
   const [status, setStatus] = useState<Status>('idle')
   const [message, setMessage] = useState('')
 
-  // 1. Find the event by its code
+  // 1. Join the party with its code (anonymous session), then read it
   useEffect(() => {
     let cancelled = false
-    supabase
-      .from('events')
-      .select('id, name, event_date, code')
-      .eq('code', code)
-      .maybeSingle()
-      .then(({ data, error }) => {
+    ;(async () => {
+      try {
+        const id = await joinEvent(code)
         if (cancelled) return
-        if (error || !data) setNotFound(true)
-        else setEvent(data)
-      })
+        if (!id) return setNotFound(true)
+        const { data, error } = await supabase
+          .from('events')
+          .select('id, name, event_date, code')
+          .eq('id', id)
+          .single()
+        if (cancelled) return
+        if (error || !data) throw error
+        setEvent(data)
+      } catch (err) {
+        console.error(err)
+        if (!cancelled)
+          setMessage(navigator.onLine ? 'Impossible d’ouvrir la soirée, réessayez.' : 'Pas de réseau, réessayez.')
+      }
+    })()
     return () => {
       cancelled = true
     }
@@ -112,7 +122,10 @@ export default function GuestPage({ code }: { code: string }) {
   if (!event) {
     return (
       <main className="page center">
-        <p className="muted">Chargement…</p>
+        <p className="muted">{message || 'Chargement…'}</p>
+        {message && (
+          <button className="btn" onClick={() => window.location.reload()}>Réessayer</button>
+        )}
       </main>
     )
   }

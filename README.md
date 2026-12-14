@@ -16,6 +16,13 @@ Paste into the SQL editor, in order:
 
 1. `supabase/sql/01_schema.sql`: tables, private `photos` bucket, realtime, and a test event (copy the returned `code`).
 2. `supabase/sql/02_TEMP_open.sql`: **temporary** open access, removed in Palier 3.
+3. `supabase/sql/03_security.sql`: real rules. Guests join with the code (anonymous session + `join_event`), only the organizer deletes, files and rows both protected.
+
+Dashboard settings for Palier 3:
+- Authentication → Sign In / Providers → **Allow anonymous sign-ins: ON**
+- Authentication → Email → **Confirm email: OFF**
+- Authentication → URL Configuration → Site URL = deployed URL
+- Anonymous sign-ins are rate-limited per IP: guests on 4G, or raise it under Authentication → Rate Limits.
 
 Then open `http://localhost:5173/#/e/<code>`.
 
