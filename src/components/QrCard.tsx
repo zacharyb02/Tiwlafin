@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
+import { useI18n } from '../lib/i18n'
 
 /** Public link a guest opens for this party. */
 export function guestLink(code: string) {
@@ -8,6 +9,7 @@ export function guestLink(code: string) {
 
 /** Large, printable QR code + code in text (for typing it by hand). */
 export default function QrCard({ name, code }: { name: string; code: string }) {
+  const { t } = useI18n()
   const link = guestLink(code)
   const [src, setSrc] = useState('')
   const [copied, setCopied] = useState(false)
@@ -24,7 +26,7 @@ export default function QrCard({ name, code }: { name: string; code: string }) {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      window.prompt('Copiez le lien :', link)
+      window.prompt(t.copyPrompt, link)
     }
   }
 
@@ -32,13 +34,13 @@ export default function QrCard({ name, code }: { name: string; code: string }) {
     <section className="qr-card">
       <span className="join-icon no-print" aria-hidden />
       <h2 className="qr-name">{name}</h2>
-      <p className="qr-hint">Scannez avec l'appareil photo de votre téléphone pour partager vos photos de la soirée.</p>
-      <div className="qr-frame">{src && <img className="qr" src={src} alt={`QR code vers ${link}`} />}</div>
+      <p className="qr-hint">{t.qrHint}</p>
+      <div className="qr-frame">{src && <img className="qr" src={src} alt={t.qrAlt} />}</div>
       <p className="qr-code">
-        Ou tapez le code <strong>{code}</strong>
+        {t.orTypeCode} <strong>{code}</strong>
       </p>
       <button type="button" className="link no-print" onClick={copy}>
-        {copied ? 'Lien copié' : 'Copier le lien à envoyer'}
+        {copied ? t.linkCopied : t.copyLink}
       </button>
     </section>
   )

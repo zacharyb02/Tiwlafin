@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useI18n } from '../lib/i18n'
 
 /** Modal warning before an irreversible action (native <dialog>: Escape closes, focus is trapped). */
 export default function ConfirmDialog({
@@ -20,6 +21,7 @@ export default function ConfirmDialog({
   onConfirm: () => void
   onCancel: () => void
 }) {
+  const { t } = useI18n()
   const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -45,10 +47,10 @@ export default function ConfirmDialog({
       {error && <p className="status error">{error}</p>}
       <div className="confirm-actions">
         <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={busy} autoFocus>
-          Annuler
+          {t.cancel}
         </button>
         <button type="button" className="btn btn-danger" onClick={onConfirm} disabled={busy}>
-          {busy ? 'Suppression…' : confirmLabel}
+          {busy ? t.deleting : confirmLabel}
         </button>
       </div>
     </dialog>

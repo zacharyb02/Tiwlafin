@@ -1,32 +1,37 @@
 import type { ReactNode } from 'react'
 import type { Photo } from '../lib/supabase'
+import { getLang, useI18n, type Lang } from '../lib/i18n'
 
-/** Time label: "22:41", or "14 déc. · 22:41" with the date. */
-export function stamp(iso: string, withDate = false): string {
+/** Time label: "22:41", or "14 déc., 22:41" with the date (in the chosen language). */
+export function stamp(iso: string, withDate = false, lang: Lang = getLang()): string {
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB'
   const d = new Date(iso)
-  const time = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  const time = d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
   if (!withDate) return time
-  return `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}, ${time}`
+  return `${d.toLocaleDateString(locale, { day: 'numeric', month: 'short' })}, ${time}`
 }
 
-/** A photo as a softly tilted print, signed with the time like a diary note. */
+/** A photo as a softly tilted print, signed with the time like a diary note. Tap to open. */
 export default function Print({
   photo,
   fresh = false,
+  onOpen,
   children,
 }: {
   photo: Photo
   fresh?: boolean
+  onOpen?: () => void
   children?: ReactNode
 }) {
+  const { lang } = useI18n()
   return (
     <figure className={`print${fresh ? ' developing' : ''}`}>
-      <div className="print-image">
+      <button type="button" className="print-image" onClick={onOpen} aria-label={stamp(photo.created_at, true, lang)}>
         <img src={photo.url} alt="" loading="lazy" />
-      </div>
+      </button>
       <figcaption className="signature">
         <span className="sig-line" aria-hidden />
-        <span className="sig-text">{stamp(photo.created_at)}</span>
+        <span className="sig-text">{stamp(photo.created_at, false, lang)}</span>
         {children}
       </figcaption>
     </figure>

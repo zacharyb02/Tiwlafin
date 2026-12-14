@@ -1,4 +1,5 @@
 import { Logo } from './Print'
+import LangSwitch from './LangSwitch'
 
 type Item = { label: string; onClick?: () => void; href?: string }
 
@@ -6,9 +7,10 @@ type Item = { label: string; onClick?: () => void; href?: string }
 export default function Nav({ links = [], cta }: { links?: Item[]; cta?: Item }) {
   return (
     <nav className="nav no-print">
-      <a className="nav-brand" href="#/" aria-label="Tiwlafin, accueil">
+      <a className="nav-brand" href="#/" aria-label="Tiwlafin">
         <Logo />
       </a>
+      <span className="nav-spacer" />
       <div className="nav-links">
         {links.map((l) =>
           l.href ? (
@@ -22,6 +24,7 @@ export default function Nav({ links = [], cta }: { links?: Item[]; cta?: Item })
           ),
         )}
       </div>
+      <LangSwitch />
       {cta &&
         (cta.href ? (
           <a className="nav-cta" href={cta.href}>

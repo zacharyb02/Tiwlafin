@@ -5,6 +5,7 @@ import { guestLink } from '../components/QrCard'
 import { Blobs, Logo, stamp } from '../components/Print'
 import BackButton from '../components/BackButton'
 import { isOrganizer, useSession } from '../lib/useSession'
+import { useI18n } from '../lib/i18n'
 
 const SLIDE_MS = 5000
 const POLL_MS = 10000
@@ -21,6 +22,7 @@ export default function WallPage({ code }: { code: string }) {
   const [idle, setIdle] = useState(false)
   const [ownerId, setOwnerId] = useState<string | null>(null)
   const session = useSession()
+  const { t, lang } = useI18n()
 
   // Mutable slideshow state (no re-render needed)
   const all = useRef<Photo[]>([]) // every visible photo, newest first
@@ -202,7 +204,7 @@ export default function WallPage({ code }: { code: string }) {
       <main className="wall">
         <div className="wall-empty">
           <Blobs />
-          <h1 className="headline">Soirée introuvable</h1>
+          <h1 className="headline">{t.partyNotFound}</h1>
         </div>
       </main>
     )
@@ -214,7 +216,7 @@ export default function WallPage({ code }: { code: string }) {
         <div key={previous.id + '-prev'} className="wall-slide">
           <div className="wall-frame">
             <img className="wall-photo" src={previous.url} alt="" />
-            <span className="stamp wall-stamp">{stamp(previous.created_at, true)}</span>
+            <span className="stamp wall-stamp">{stamp(previous.created_at, true, lang)}</span>
           </div>
         </div>
       )}
@@ -222,7 +224,7 @@ export default function WallPage({ code }: { code: string }) {
         <div key={current.id} className="wall-slide fade-in">
           <div className="wall-frame">
             <img className="wall-photo" src={current.url} alt="" />
-            <span className="stamp wall-stamp">{stamp(current.created_at, true)}</span>
+            <span className="stamp wall-stamp">{stamp(current.created_at, true, lang)}</span>
           </div>
         </div>
       )}
@@ -232,18 +234,18 @@ export default function WallPage({ code }: { code: string }) {
           <Blobs />
           <Logo className="wall-logo" />
           <h1 className="headline">{event.name}</h1>
-          {qr && <img className="wall-empty-qr" src={qr} alt="QR code de la soirée" />}
-          <p>La pellicule est vide. Scannez ce QR code et envoyez la première photo.</p>
+          {qr && <img className="wall-empty-qr" src={qr} alt={t.qrAlt} />}
+          <p>{t.wallEmpty}</p>
         </div>
       )}
 
       {event && current && (
         <aside className="wall-corner">
-          {qr && <img src={qr} alt="QR code de la soirée" />}
+          {qr && <img src={qr} alt={t.qrAlt} />}
           <p>
             <strong>{event.name}</strong>
-            Scannez pour envoyer vos photos
-            <span className="wall-count">{count} photo{count > 1 ? 's' : ''}</span>
+            {t.wallScan}
+            <span className="wall-count">{t.photos(count)}</span>
           </p>
         </aside>
       )}
@@ -254,7 +256,7 @@ export default function WallPage({ code }: { code: string }) {
           event && isOrganizer(session) && session!.user.id === ownerId ? `#/admin/${event.id}` : `#/e/${code}`
         }
       />
-      <button className="btn wall-fs" onClick={fullscreen}>Plein écran</button>
+      <button className="btn wall-fs" onClick={fullscreen}>{t.fullscreen}</button>
     </main>
   )
 }

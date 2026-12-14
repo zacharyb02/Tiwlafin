@@ -1,18 +1,22 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useI18n } from '../lib/i18n'
+
+type ErrKey = 'confirmEmail' | 'noNetwork' | 'badLogin' | 'alreadyRegistered' | 'shortPassword' | 'genericError'
 
 /** Organizer email + password login, with a "create account" switch. */
 export default function LoginForm() {
+  const { t } = useI18n()
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<ErrKey | null>(null)
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
     setBusy(true)
-    setError('')
+    setError(null)
     const creds = { email: email.trim(), password }
     const { data, error } =
       mode === 'login'
@@ -23,24 +27,20 @@ export default function LoginForm() {
       console.error(error)
       setError(friendly(error.message))
     } else if (mode === 'signup' && !data.session) {
-      setError('Compte créé : confirmez votre e-mail puis connectez-vous.')
+      setError('confirmEmail')
       setMode('login')
     }
   }
 
   return (
     <form className="form" onSubmit={onSubmit}>
-      <p className="form-intro">
-        {mode === 'login'
-          ? 'Connectez-vous pour créer une soirée et gérer ses photos.'
-          : 'Créez votre compte organisateur. Vos invités, eux, n’ont besoin d’aucun compte.'}
-      </p>
+      <p className="form-intro">{mode === 'login' ? t.loginIntro : t.signupIntro}</p>
       <label>
-        E-mail
+        {t.email}
         <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
       </label>
       <label>
-        Mot de passe
+        {t.password}
         <input
           type="password"
           autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
@@ -51,27 +51,27 @@ export default function LoginForm() {
         />
       </label>
       <button className="btn" disabled={busy}>
-        {busy ? '…' : mode === 'login' ? 'Se connecter' : 'Créer mon compte'}
+        {busy ? '…' : mode === 'login' ? t.signIn : t.signUp}
       </button>
-      {error && <p className="status error">{error}</p>}
+      {error && <p className="status error">{t[error]}</p>}
       <button
         type="button"
         className="link"
         onClick={() => {
           setMode(mode === 'login' ? 'signup' : 'login')
-          setError('')
+          setError(null)
         }}
       >
-        {mode === 'login' ? 'Pas encore de compte ? Créer un compte' : 'Déjà un compte ? Se connecter'}
+        {mode === 'login' ? t.toSignup : t.toLogin}
       </button>
     </form>
   )
 }
 
-function friendly(msg: string): string {
-  if (!navigator.onLine) return 'Pas de réseau, réessayez.'
-  if (/invalid login/i.test(msg)) return 'E-mail ou mot de passe incorrect.'
-  if (/already registered/i.test(msg)) return 'Ce compte existe déjà : connectez-vous.'
-  if (/password/i.test(msg)) return 'Mot de passe trop court (6 caractères minimum).'
-  return 'Une erreur est survenue, réessayez.'
+function friendly(msg: string): ErrKey {
+  if (!navigator.onLine) return 'noNetwork'
+  if (/invalid login/i.test(msg)) return 'badLogin'
+  if (/already registered/i.test(msg)) return 'alreadyRegistered'
+  if (/password/i.test(msg)) return 'shortPassword'
+  return 'genericError'
 }

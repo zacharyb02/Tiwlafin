@@ -2,17 +2,19 @@ import { useEffect, useState } from 'react'
 import { supabase, type EventRow } from '../lib/supabase'
 import { isOrganizer, useSession } from '../lib/useSession'
 import { useReveal } from '../lib/useReveal'
+import { useI18n } from '../lib/i18n'
 import LoginForm from '../components/LoginForm'
 import Nav from '../components/Nav'
 import Faq from '../components/Faq'
 import { Blobs, Logo } from '../components/Print'
 
 export default function HomePage() {
+  const { t, locale } = useI18n()
   const session = useSession()
   const [name, setName] = useState('')
   const [date, setDate] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<'createFailed' | 'noNetworkLater' | null>(null)
   const [events, setEvents] = useState<EventRow[]>([])
   const [code, setCode] = useState('')
 
@@ -34,7 +36,7 @@ export default function HomePage() {
     e.preventDefault()
     if (!name.trim()) return
     setBusy(true)
-    setError('')
+    setError(null)
     const { data, error } = await supabase
       .from('events')
       .insert({ name: name.trim(), event_date: date || null })
@@ -43,7 +45,7 @@ export default function HomePage() {
     setBusy(false)
     if (error || !data) {
       console.error(error)
-      setError(navigator.onLine ? 'La soirée n’a pas pu être créée. Réessayez.' : 'Pas de réseau. Réessayez une fois connecté.')
+      setError(navigator.onLine ? 'createFailed' : 'noNetworkLater')
       return
     }
     window.location.hash = `#/admin/${data.id}`
@@ -56,55 +58,54 @@ export default function HomePage() {
   }
 
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+  const formatDate = (d: string) =>
+    new Date(d + 'T12:00:00').toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
 
   return (
     <main className="home">
       <Nav
         links={[
-          { label: 'Rejoindre', onClick: () => scrollTo('join') },
-          { label: 'Questions', onClick: () => scrollTo('faq') },
+          { label: t.navJoin, onClick: () => scrollTo('join') },
+          { label: t.navFaq, onClick: () => scrollTo('faq') },
         ]}
-        cta={{ label: userId ? 'Mes soirées' : 'Organiser', onClick: () => scrollTo('organizer') }}
+        cta={{ label: userId ? t.myParties : t.navOrganize, onClick: () => scrollTo('organizer') }}
       />
 
       <header className="hero">
         <Blobs />
         <h1 className="headline hero-title">
-          L'appareil photo jetable de votre <span className="hand">soirée</span>
+          {t.heroTitleA} <span className="hand">{t.heroTitleHand}</span>
         </h1>
-        <p className="hero-sub">
-          Chaque invité photographie avec son téléphone, sans application ni compte. Vous retrouvez toute la soirée au
-          même endroit.
-        </p>
+        <p className="hero-sub">{t.heroSub}</p>
         <div className="hero-ctas">
           <button className="btn btn-coral" onClick={() => scrollTo('organizer')}>
-            Créer une soirée
+            {t.createParty}
           </button>
           <button className="btn btn-ghost" onClick={() => scrollTo('join')}>
-            J'ai un code
+            {t.haveCode}
           </button>
         </div>
       </header>
 
       <section id="join" className="join-section reveal">
         <span className="join-icon" aria-hidden />
-        <h2 className="section-title">Vous êtes invité ?</h2>
-        <p className="muted">Entrez le code écrit sous le QR code de la soirée.</p>
+        <h2 className="section-title">{t.guestTitle}</h2>
+        <p className="muted">{t.guestHint}</p>
         <form className="pill-form" onSubmit={onJoin}>
           <label htmlFor="code" className="visually-hidden">
-            Code de la soirée
+            {t.partyCode}
           </label>
           <input
             id="code"
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            placeholder="ex. 21f4e99897"
+            placeholder={t.codePlaceholder}
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
           />
           <button className="btn btn-dark" disabled={!code.trim()}>
-            Rejoindre
+            {t.join}
           </button>
         </form>
       </section>
@@ -112,19 +113,19 @@ export default function HomePage() {
       <section id="organizer" className="organizer reveal">
         {session === undefined ? null : !userId ? (
           <div className="panel">
-            <h2 className="section-title">Vous organisez ?</h2>
+            <h2 className="section-title">{t.organizeTitle}</h2>
             <LoginForm />
           </div>
         ) : (
           <>
             {events.length > 0 && (
               <div className="my-events-block">
-                <h2 className="section-title">Mes soirées</h2>
+                <h2 className="section-title">{t.myParties}</h2>
                 <ul className="scenario-scroll">
                   {events.map((ev) => (
                     <li key={ev.id}>
                       <a className="scenario-card" href={`#/admin/${ev.id}`}>
-                        <span className="scenario-time">{ev.event_date ? formatDate(ev.event_date) : 'Sans date'}</span>
+                        <span className="scenario-time">{ev.event_date ? formatDate(ev.event_date) : t.noDate}</span>
                         <span className="scenario-name">{ev.name}</span>
                       </a>
                     </li>
@@ -134,32 +135,32 @@ export default function HomePage() {
             )}
 
             <div className="panel">
-              <h2 className="section-title">Nouvelle soirée</h2>
+              <h2 className="section-title">{t.newParty}</h2>
               <form className="form" onSubmit={onCreate}>
                 <label>
-                  Nom de la soirée
+                  {t.partyName}
                   <input
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Les 30 ans de Léa"
+                    placeholder={t.partyNamePlaceholder}
                     required
                     maxLength={80}
                   />
                 </label>
                 <label>
-                  Date
+                  {t.date}
                   <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
                 </label>
                 <button className="btn btn-coral" disabled={busy || !name.trim()}>
-                  {busy ? 'Création…' : 'Créer la soirée'}
+                  {busy ? t.creating : t.createThisParty}
                 </button>
-                {error && <p className="status error">{error}</p>}
+                {error && <p className="status error">{t[error]}</p>}
               </form>
             </div>
 
             <p className="signout">
               <button className="link" onClick={() => supabase.auth.signOut()}>
-                Se déconnecter
+                {t.signOut}
               </button>
             </p>
           </>
@@ -167,18 +168,14 @@ export default function HomePage() {
       </section>
 
       <section id="faq" className="faq-section reveal">
-        <h2 className="section-title">Questions fréquentes</h2>
+        <h2 className="section-title">{t.faqTitle}</h2>
         <Faq />
       </section>
 
       <footer className="footer">
         <Logo />
-        <span className="hand">la soirée, en photos</span>
+        <span className="hand">{t.footerTagline}</span>
       </footer>
     </main>
   )
-}
-
-function formatDate(d: string) {
-  return new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 }

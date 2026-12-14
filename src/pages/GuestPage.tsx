@@ -8,18 +8,25 @@ import {
   type Photo,
 } from '../lib/supabase'
 import { compressImage } from '../lib/image'
+import { useI18n } from '../lib/i18n'
 import Print, { Blobs, CameraIcon, Logo } from '../components/Print'
 import BackButton from '../components/BackButton'
+import LangSwitch from '../components/LangSwitch'
+import Lightbox from '../components/Lightbox'
+import DownloadAll from '../components/DownloadAll'
 
 type Status = 'idle' | 'uploading' | 'done' | 'error'
+type MsgKey = 'openFailed' | 'noNetwork' | 'loadFailed' | 'preparing' | 'sendingLong' | 'sent' | 'sendFailed'
 
 export default function GuestPage({ code }: { code: string }) {
+  const { t } = useI18n()
   const [event, setEvent] = useState<EventRow | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [photos, setPhotos] = useState<Photo[]>([])
   const [status, setStatus] = useState<Status>('idle')
-  const [message, setMessage] = useState('')
+  const [msg, setMsg] = useState<MsgKey | null>(null) // a key, so it follows the language switch
   const [freshId, setFreshId] = useState<string | null>(null)
+  const [open, setOpen] = useState<number | null>(null)
   const lastDone = useRef(0)
 
   // 1. Join the party with its code (anonymous session), then read it
@@ -40,8 +47,7 @@ export default function GuestPage({ code }: { code: string }) {
         setEvent(data)
       } catch (err) {
         console.error(err)
-        if (!cancelled)
-          setMessage(navigator.onLine ? 'Impossible d’ouvrir la soirée, réessayez.' : 'Pas de réseau, réessayez.')
+        if (!cancelled) setMsg(navigator.onLine ? 'openFailed' : 'noNetwork')
       }
     })()
     return () => {
@@ -57,14 +63,11 @@ export default function GuestPage({ code }: { code: string }) {
       .eq('event_id', eventId)
       .eq('hidden', false)
       .order('created_at', { ascending: false })
-    if (error) {
-      setMessage('Impossible de charger les photos, réessayez.')
-      return
-    }
+    if (error) return setMsg('loadFailed')
     try {
       setPhotos(await withSignedUrls(data))
     } catch {
-      setMessage('Impossible de charger les photos, réessayez.')
+      setMsg('loadFailed')
     }
   }, [])
 
@@ -80,12 +83,12 @@ export default function GuestPage({ code }: { code: string }) {
 
     lastDone.current = 0
     setStatus('uploading')
-    setMessage('Préparation de la photo…')
+    setMsg('preparing')
     const path = `${event.id}/${crypto.randomUUID()}.jpg`
     try {
       const blob = await compressImage(file)
 
-      setMessage('Envoi en cours…')
+      setMsg('sendingLong')
       const { error: upErr } = await supabase.storage
         .from(BUCKET)
         .upload(path, blob, { contentType: blob.type || 'image/jpeg' })
@@ -105,33 +108,32 @@ export default function GuestPage({ code }: { code: string }) {
         setFreshId(fresh.id)
       }
       setStatus('done')
-      setMessage('Envoyée ! Elle est dans la pellicule.')
+      setMsg('sent')
       const stamp = Date.now()
       lastDone.current = stamp
       setTimeout(() => {
         if (lastDone.current !== stamp) return // a newer upload took over
         setStatus('idle')
-        setMessage('')
+        setMsg(null)
       }, 4000)
       loadPhotos(event.id)
     } catch (err) {
       console.error(err)
       setStatus('error')
-      setMessage(
-        navigator.onLine
-          ? "L'envoi a échoué, réessayez."
-          : 'Pas de réseau, réessayez.',
-      )
+      setMsg(navigator.onLine ? 'sendFailed' : 'noNetwork')
     }
   }
+
+  const message = msg ? t[msg] : ''
 
   if (notFound) {
     return (
       <main className="screen-message">
         <Blobs />
-        <h1 className="headline">Soirée introuvable</h1>
-        <p>Le lien est peut-être incomplet. Scannez à nouveau le QR code de la soirée.</p>
-        <a className="btn btn-dark" href="#/">Entrer un code</a>
+        <LangSwitch className="lang-corner" />
+        <h1 className="headline">{t.partyNotFound}</h1>
+        <p>{t.partyNotFoundHint}</p>
+        <a className="btn btn-dark" href="#/">{t.enterCode}</a>
       </main>
     )
   }
@@ -140,9 +142,9 @@ export default function GuestPage({ code }: { code: string }) {
     return (
       <main className="screen-message">
         <Blobs />
-        <p>{message || 'Ouverture de la soirée…'}</p>
+        <p>{message || t.openingParty}</p>
         {message && (
-          <button className="btn btn-dark" onClick={() => window.location.reload()}>Réessayer</button>
+          <button className="btn btn-dark" onClick={() => window.location.reload()}>{t.retry}</button>
         )}
       </main>
     )
@@ -155,6 +157,7 @@ export default function GuestPage({ code }: { code: string }) {
       <header className="hero hero-guest">
         <Blobs />
         <BackButton fallback="#/" className="back-corner" />
+        <LangSwitch className="lang-corner" />
         <p className="hero-kicker">
           <Logo />
         </p>
@@ -164,7 +167,7 @@ export default function GuestPage({ code }: { code: string }) {
           <span className="shutter-disc">
             <CameraIcon />
           </span>
-          <span className="shutter-label">{busy ? 'Envoi…' : 'Prendre une photo'}</span>
+          <span className="shutter-label">{busy ? t.sending : t.takePhoto}</span>
           <input
             className="visually-hidden"
             type="file"
@@ -182,21 +185,26 @@ export default function GuestPage({ code }: { code: string }) {
       <section className="prints">
         {photos.length === 0 ? (
           <p className="empty">
-            Aucune photo pour l'instant. <span className="hand">La première, c'est vous ?</span>
+            {t.noPhotoYet} <span className="hand">{t.beFirst}</span>
           </p>
         ) : (
           <>
-            <p className="count">
-              {photos.length} souvenir{photos.length > 1 ? 's' : ''} de la soirée
-            </p>
+            <div className="prints-head">
+              <p className="count">{t.memories(photos.length)}</p>
+              <DownloadAll party={event.name} photos={photos} />
+            </div>
             <div className="print-grid">
-              {photos.map((p) => (
-                <Print key={p.id} photo={p} fresh={p.id === freshId} />
+              {photos.map((p, i) => (
+                <Print key={p.id} photo={p} fresh={p.id === freshId} onOpen={() => setOpen(i)} />
               ))}
             </div>
           </>
         )}
       </section>
+
+      {open !== null && photos[open] && (
+        <Lightbox photos={photos} index={open} party={event.name} onIndex={setOpen} onClose={() => setOpen(null)} />
+      )}
     </main>
   )
 }

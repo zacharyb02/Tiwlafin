@@ -6,17 +6,22 @@ import Print, { Blobs } from '../components/Print'
 import Nav from '../components/Nav'
 import LoginForm from '../components/LoginForm'
 import ConfirmDialog from '../components/ConfirmDialog'
+import Lightbox from '../components/Lightbox'
+import DownloadAll from '../components/DownloadAll'
+import { useI18n } from '../lib/i18n'
 
 export default function AdminPage({ eventId }: { eventId: string }) {
+  const { t } = useI18n()
   const session = useSession()
   const userId = isOrganizer(session) ? session!.user.id : null
   const [event, setEvent] = useState<EventRow | null>(null)
   const [denied, setDenied] = useState(false)
   const [photos, setPhotos] = useState<Photo[]>([])
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState<'loadFailed' | 'deleteFailed' | null>(null)
+  const [open, setOpen] = useState<number | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState('')
+  const [deleteError, setDeleteError] = useState<'deletePartyFailed' | 'noNetworkLater' | null>(null)
 
   const loadPhotos = useCallback(async () => {
     const { data, error } = await supabase
@@ -24,11 +29,11 @@ export default function AdminPage({ eventId }: { eventId: string }) {
       .select('id, event_id, path, created_at, hidden')
       .eq('event_id', eventId)
       .order('created_at', { ascending: false })
-    if (error) return setMessage('Impossible de charger les photos, réessayez.')
+    if (error) return setMessage('loadFailed')
     try {
       setPhotos(await withSignedUrls(data))
     } catch {
-      setMessage('Impossible de charger les photos, réessayez.')
+      setMessage('loadFailed')
     }
   }, [eventId])
 
@@ -48,20 +53,20 @@ export default function AdminPage({ eventId }: { eventId: string }) {
   }, [userId, eventId, loadPhotos])
 
   async function onDelete(p: Photo) {
-    if (!confirm('Supprimer cette photo pour tout le monde ?')) return
+    if (!confirm(t.deletePhotoConfirm)) return
     // File first, then the row: both are protected by owner-only policies
     const { data: removed, error: stErr } = await supabase.storage.from(BUCKET).remove([p.path])
     const { error: dbErr } = await supabase.from('photos').delete().eq('id', p.id)
     if (stErr || dbErr || !removed?.length) {
       console.error(stErr, dbErr)
-      setMessage('Suppression impossible, réessayez.')
+      setMessage('deleteFailed')
     }
     loadPhotos()
   }
 
   async function onDeleteEvent() {
     setDeleting(true)
-    setDeleteError('')
+    setDeleteError(null)
     try {
       // 1. Files: everything under {event_id}/ in the bucket (rows alone would leave orphans)
       const { data: files, error: listErr } = await supabase.storage
@@ -81,13 +86,13 @@ export default function AdminPage({ eventId }: { eventId: string }) {
     } catch (err) {
       console.error(err)
       setDeleteError(
-        navigator.onLine ? 'La soirée n’a pas pu être supprimée. Réessayez.' : 'Pas de réseau. Réessayez une fois connecté.',
+        navigator.onLine ? 'deletePartyFailed' : 'noNetworkLater',
       )
       setDeleting(false)
     }
   }
 
-  if (session === undefined) return <main className="screen-message"><Blobs /><p>Chargement…</p></main>
+  if (session === undefined) return <main className="screen-message"><Blobs /><p>{t.loading}</p></main>
 
   if (!userId) {
     return (
@@ -96,7 +101,7 @@ export default function AdminPage({ eventId }: { eventId: string }) {
         <header className="hero hero-compact">
           <Blobs />
           <h1 className="headline">
-            Espace <span className="hand">organisateur</span>
+            {t.organizerSpaceA} <span className="hand">{t.organizerSpaceHand}</span>
           </h1>
         </header>
         <div className="organizer">
@@ -112,54 +117,53 @@ export default function AdminPage({ eventId }: { eventId: string }) {
     return (
       <main className="screen-message">
         <Blobs />
-        <h1 className="headline">Accès réservé</h1>
-        <p>Seul l'organisateur de cette soirée peut la gérer.</p>
-        <a className="btn btn-dark" href="#/">Voir mes soirées</a>
+        <h1 className="headline">{t.restricted}</h1>
+        <p>{t.restrictedHint}</p>
+        <a className="btn btn-dark" href="#/">{t.seeMyParties}</a>
       </main>
     )
   }
 
-  if (!event) return <main className="screen-message"><Blobs /><p>Chargement…</p></main>
+  if (!event) return <main className="screen-message"><Blobs /><p>{t.loading}</p></main>
 
   return (
     <main className="admin">
       <Nav
-        links={[{ label: 'Le mur', href: `#/e/${event.code}/mur` }]}
-        cta={{ label: 'Mes soirées', href: '#/' }}
+        links={[{ label: t.theWall, href: `#/e/${event.code}/mur` }]}
+        cta={{ label: t.myParties, href: '#/' }}
       />
 
       <div className="admin-layout">
         <aside className="admin-side">
           <QrCard name={event.name} code={event.code} />
           <div className="actions no-print">
-            <button className="btn btn-coral" onClick={() => window.print()}>Imprimer le QR code</button>
+            <button className="btn btn-coral" onClick={() => window.print()}>{t.printQr}</button>
             <a className="btn btn-dark" href={`#/e/${event.code}/mur`} target="_blank" rel="noreferrer">
-              Ouvrir le mur
+              {t.openWall}
             </a>
-            <a className="btn btn-ghost" href={`#/e/${event.code}`}>Voir comme un invité</a>
+            <a className="btn btn-ghost" href={`#/e/${event.code}`}>{t.viewAsGuest}</a>
           </div>
           <button type="button" className="danger-link no-print" onClick={() => setConfirmOpen(true)}>
-            Supprimer la soirée
+            {t.deleteParty}
           </button>
         </aside>
 
         <section className="admin-photos no-print">
           <h2 className="section-title">
-            {photos.length === 0
-              ? 'Pas encore de photo'
-              : `${photos.length} souvenir${photos.length > 1 ? 's' : ''}`}
+            {photos.length === 0 ? t.noPhotoAdmin : t.memoriesShort(photos.length)}
           </h2>
           {photos.length === 0 && (
             <p className="muted empty-admin">
-              Imprimez le QR code et posez-le sur les tables. <span className="hand">Les photos arriveront ici.</span>
+              {t.emptyAdmin} <span className="hand">{t.emptyAdminHand}</span>
             </p>
           )}
-          {message && <p className="status error">{message}</p>}
+          {message && <p className="status error">{t[message]}</p>}
+          <DownloadAll party={event.name} photos={photos} />
           <div className="print-grid">
-            {photos.map((p) => (
-              <Print key={p.id} photo={p}>
+            {photos.map((p, i) => (
+              <Print key={p.id} photo={p} onOpen={() => setOpen(i)}>
                 <button className="print-delete" onClick={() => onDelete(p)}>
-                  Supprimer
+                  {t.delete}
                 </button>
               </Print>
             ))}
@@ -169,28 +173,32 @@ export default function AdminPage({ eventId }: { eventId: string }) {
 
       <ConfirmDialog
         open={confirmOpen}
-        title="Attention"
-        confirmLabel="Supprimer définitivement"
+        title={t.warning}
+        confirmLabel={t.deleteForever}
         busy={deleting}
-        error={deleteError}
+        error={deleteError ? t[deleteError] : ''}
         onConfirm={onDeleteEvent}
         onCancel={() => {
           setConfirmOpen(false)
-          setDeleteError('')
+          setDeleteError(null)
         }}
       >
         <p>
-          Vous allez supprimer <strong>{event.name}</strong>
+          {t.deleteWarnA} <strong>{event.name}</strong>
           {photos.length > 0 && (
             <>
               {' '}
-              et ses <strong>{photos.length} photo{photos.length > 1 ? 's' : ''}</strong>
+              {t.deleteWarnAnd} <strong>{t.photos(photos.length)}</strong>
             </>
           )}
-          , pour tout le monde.
+          {t.deleteWarnEnd}
         </p>
-        <p>Le QR code et le lien ne fonctionneront plus. Cette action est définitive.</p>
+        <p>{t.deleteWarn2}</p>
       </ConfirmDialog>
+
+      {open !== null && photos[open] && (
+        <Lightbox photos={photos} index={open} party={event.name} onIndex={setOpen} onClose={() => setOpen(null)} />
+      )}
     </main>
   )
 }
