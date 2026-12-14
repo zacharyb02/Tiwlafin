@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/lib/router.ts","./src/lib/supabase.ts","./src/pages/guestpage.tsx"],"version":"5.9.3"}
