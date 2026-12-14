@@ -30,3 +30,8 @@ alter publication supabase_realtime add table public.photos;
 
 -- Seed a test event (Palier 1) and print its code
 insert into public.events (name) values ('Test') returning code;
+
+-- API access: newer projects don't auto-grant new tables to the API roles.
+-- RLS policies (02 temp, then 03) still decide which rows each role sees.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.events, public.photos to anon, authenticated;
