@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { BUCKET, supabase, withSignedUrls, type EventRow, type Photo } from '../lib/supabase'
 import { isOrganizer, useSession } from '../lib/useSession'
 import QrCard from '../components/QrCard'
-import Print from '../components/Print'
+import Print, { Blobs } from '../components/Print'
+import Nav from '../components/Nav'
 import LoginForm from '../components/LoginForm'
 
 export default function AdminPage({ eventId }: { eventId: string }) {
@@ -54,16 +55,22 @@ export default function AdminPage({ eventId }: { eventId: string }) {
     loadPhotos()
   }
 
-  if (session === undefined) return <main className="screen-message"><p>Chargement…</p></main>
+  if (session === undefined) return <main className="screen-message"><Blobs /><p>Chargement…</p></main>
 
   if (!userId) {
     return (
       <main className="home">
-        <header className="band band-home">
-          <h1 className="display brand-title">Espace organisateur</h1>
+        <Nav />
+        <header className="hero hero-compact">
+          <Blobs />
+          <h1 className="headline">
+            Espace <span className="hand">organisateur</span>
+          </h1>
         </header>
-        <div className="home-body">
-          <LoginForm />
+        <div className="organizer">
+          <div className="panel">
+            <LoginForm />
+          </div>
         </div>
       </main>
     )
@@ -72,30 +79,32 @@ export default function AdminPage({ eventId }: { eventId: string }) {
   if (denied) {
     return (
       <main className="screen-message">
-        <h1 className="display">Accès réservé</h1>
+        <Blobs />
+        <h1 className="headline">Accès réservé</h1>
         <p>Seul l'organisateur de cette soirée peut la gérer.</p>
-        <a className="btn" href="#/">Voir mes soirées</a>
+        <a className="btn btn-dark" href="#/">Voir mes soirées</a>
       </main>
     )
   }
 
-  if (!event) return <main className="screen-message"><p>Chargement…</p></main>
+  if (!event) return <main className="screen-message"><Blobs /><p>Chargement…</p></main>
 
   return (
     <main className="admin">
-      <nav className="admin-nav no-print">
-        <a href="#/">Mes soirées</a>
-      </nav>
+      <Nav
+        links={[{ label: 'Le mur', href: `#/e/${event.code}/mur` }]}
+        cta={{ label: 'Mes soirées', href: '#/' }}
+      />
 
       <div className="admin-layout">
         <aside className="admin-side">
           <QrCard name={event.name} code={event.code} />
           <div className="actions no-print">
-            <button className="btn" onClick={() => window.print()}>Imprimer le QR code</button>
-            <a className="btn secondary" href={`#/e/${event.code}/mur`} target="_blank" rel="noreferrer">
+            <button className="btn btn-coral" onClick={() => window.print()}>Imprimer le QR code</button>
+            <a className="btn btn-dark" href={`#/e/${event.code}/mur`} target="_blank" rel="noreferrer">
               Ouvrir le mur
             </a>
-            <a className="btn secondary" href={`#/e/${event.code}`}>Voir comme un invité</a>
+            <a className="btn btn-ghost" href={`#/e/${event.code}`}>Voir comme un invité</a>
           </div>
         </aside>
 
@@ -103,10 +112,12 @@ export default function AdminPage({ eventId }: { eventId: string }) {
           <h2 className="section-title">
             {photos.length === 0
               ? 'Pas encore de photo'
-              : `${photos.length} photo${photos.length > 1 ? 's' : ''}`}
+              : `${photos.length} souvenir${photos.length > 1 ? 's' : ''}`}
           </h2>
           {photos.length === 0 && (
-            <p className="empty-admin">Imprimez le QR code et posez-le sur les tables : les photos apparaîtront ici.</p>
+            <p className="muted empty-admin">
+              Imprimez le QR code et posez-le sur les tables. <span className="hand">Les photos arriveront ici.</span>
+            </p>
           )}
           {message && <p className="status error">{message}</p>}
           <div className="print-grid">

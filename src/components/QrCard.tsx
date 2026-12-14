@@ -13,7 +13,7 @@ export default function QrCard({ name, code }: { name: string; code: string }) {
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    QRCode.toDataURL(link, { width: 800, margin: 1, errorCorrectionLevel: 'M', color: { dark: '#141A3D' } })
+    QRCode.toDataURL(link, { width: 800, margin: 1, errorCorrectionLevel: 'M', color: { dark: '#292524' } })
       .then(setSrc)
       .catch(() => setSrc(''))
   }, [link])
@@ -30,7 +30,8 @@ export default function QrCard({ name, code }: { name: string; code: string }) {
 
   return (
     <section className="qr-card">
-      <h2 className="display qr-name">{name}</h2>
+      <span className="join-icon no-print" aria-hidden />
+      <h2 className="qr-name">{name}</h2>
       <p className="qr-hint">Scannez avec l'appareil photo de votre téléphone pour partager vos photos de la soirée.</p>
       <div className="qr-frame">{src && <img className="qr" src={src} alt={`QR code vers ${link}`} />}</div>
       <p className="qr-code">

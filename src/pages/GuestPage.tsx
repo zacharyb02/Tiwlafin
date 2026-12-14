@@ -8,7 +8,7 @@ import {
   type Photo,
 } from '../lib/supabase'
 import { compressImage } from '../lib/image'
-import Print, { CameraIcon } from '../components/Print'
+import Print, { Blobs, CameraIcon, Logo } from '../components/Print'
 
 type Status = 'idle' | 'uploading' | 'done' | 'error'
 
@@ -127,8 +127,10 @@ export default function GuestPage({ code }: { code: string }) {
   if (notFound) {
     return (
       <main className="screen-message">
-        <h1 className="display">Soirée introuvable</h1>
+        <Blobs />
+        <h1 className="headline">Soirée introuvable</h1>
         <p>Le lien est peut-être incomplet. Scannez à nouveau le QR code de la soirée.</p>
+        <a className="btn btn-dark" href="#/">Entrer un code</a>
       </main>
     )
   }
@@ -136,9 +138,10 @@ export default function GuestPage({ code }: { code: string }) {
   if (!event) {
     return (
       <main className="screen-message">
+        <Blobs />
         <p>{message || 'Ouverture de la soirée…'}</p>
         {message && (
-          <button className="btn" onClick={() => window.location.reload()}>Réessayer</button>
+          <button className="btn btn-dark" onClick={() => window.location.reload()}>Réessayer</button>
         )}
       </main>
     )
@@ -148,9 +151,12 @@ export default function GuestPage({ code }: { code: string }) {
 
   return (
     <main className="guest">
-      <header className="band">
-        <p className="brand">Tiwlafin</p>
-        <h1 className="display">{event.name}</h1>
+      <header className="hero hero-guest">
+        <Blobs />
+        <p className="hero-kicker">
+          <Logo /> Tiwlafin
+        </p>
+        <h1 className="headline">{event.name}</h1>
 
         <label className={`shutter${busy ? ' busy' : ''}`}>
           <span className="shutter-disc">
@@ -173,11 +179,13 @@ export default function GuestPage({ code }: { code: string }) {
 
       <section className="prints">
         {photos.length === 0 ? (
-          <p className="empty">Aucune photo pour l'instant. La première, c'est vous ?</p>
+          <p className="empty">
+            Aucune photo pour l'instant. <span className="hand">La première, c'est vous ?</span>
+          </p>
         ) : (
           <>
             <p className="count">
-              {photos.length} photo{photos.length > 1 ? 's' : ''} dans la pellicule
+              {photos.length} souvenir{photos.length > 1 ? 's' : ''} de la soirée
             </p>
             <div className="print-grid">
               {photos.map((p) => (
