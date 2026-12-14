@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { joinEvent, supabase, withSignedUrls, type EventRow, type Photo, type PhotoRow } from '../lib/supabase'
 import { guestLink } from '../components/QrCard'
-import { Blobs, stamp } from '../components/Print'
+import { Blobs, Logo, stamp } from '../components/Print'
 
 const SLIDE_MS = 5000
 const POLL_MS = 10000
@@ -223,6 +223,7 @@ export default function WallPage({ code }: { code: string }) {
       {!current && event && (
         <div className="wall-empty">
           <Blobs />
+          <Logo className="wall-logo" />
           <h1 className="headline">{event.name}</h1>
           {qr && <img className="wall-empty-qr" src={qr} alt="QR code de la soirée" />}
           <p>La pellicule est vide. Scannez ce QR code et envoyez la première photo.</p>

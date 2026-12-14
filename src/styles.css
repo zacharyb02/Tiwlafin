@@ -145,10 +145,9 @@ input:not([type='file']):focus { outline: none; border-color: var(--stone-400); 
   font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; white-space: nowrap;
 }
 @media (max-width: 420px) { .nav-links { display: none; } .nav-cta { margin-left: auto; } }
-.logo {
-  position: relative; display: inline-block; width: 26px; height: 26px; border-radius: 50%; background: var(--coral);
-}
-.logo::after { content: ''; position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #fff; top: 9px; left: 9px; }
+.logo-full { display: block; height: 30px; width: auto; }
+.logo-icon { display: block; width: 40px; height: 40px; }
+.nav-brand .logo-full { height: 28px; }
 
 /* ---------- Hero ---------- */
 .hero {
@@ -169,8 +168,7 @@ input:not([type='file']):focus { outline: none; border-color: var(--stone-400); 
   display: inline-flex; align-items: center; gap: 0.5rem;
   font-weight: 500; font-size: 0.95rem; color: var(--muted);
 }
-.hero-kicker .logo { width: 20px; height: 20px; }
-.hero-kicker .logo::after { width: 6px; height: 6px; top: 7px; left: 7px; }
+.hero-kicker .logo-full { height: 30px; }
 .hero-guest .headline { font-size: clamp(2.2rem, 10vw, 3.75rem); margin: 0.75rem auto 2rem; max-width: 16ch; }
 
 .shutter {
@@ -290,7 +288,9 @@ input:not([type='file']):focus { outline: none; border-color: var(--stone-400); 
 .faq-a p { padding: 0 24px 24px; color: var(--muted); }
 
 .footer { text-align: center; padding: 4rem 1rem 3rem; }
-.footer .hand { font-size: 2.2rem; color: var(--stone-400); }
+.footer { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.footer .logo-full { height: 34px; opacity: 0.85; }
+.footer .hand { font-size: 1.8rem; color: var(--stone-400); }
 
 /* ---------- Full-screen messages ---------- */
 .screen-message {
@@ -354,6 +354,7 @@ input:not([type='file']):focus { outline: none; border-color: var(--stone-400); 
 .wall-empty .blob { width: 50vw; height: 50vw; filter: blur(120px); }
 .wall-empty .headline { font-size: clamp(3rem, 7vw, 6.5rem); }
 .wall-empty p { font-size: clamp(1.3rem, 2.2vw, 2.2rem); max-width: 28ch; color: var(--muted); }
+.wall-empty .logo-full.wall-logo { height: clamp(36px, 5vh, 60px); }
 .wall-empty-qr { width: clamp(200px, 28vh, 340px); background: #fff; padding: 16px; border-radius: 2rem; box-shadow: var(--shadow); }
 .wall-corner {
   position: absolute; left: 2vw; bottom: 2vw; display: flex; align-items: center; gap: 1rem;

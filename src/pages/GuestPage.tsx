@@ -154,7 +154,7 @@ export default function GuestPage({ code }: { code: string }) {
       <header className="hero hero-guest">
         <Blobs />
         <p className="hero-kicker">
-          <Logo /> Tiwlafin
+          <Logo />
         </p>
         <h1 className="headline">{event.name}</h1>
 

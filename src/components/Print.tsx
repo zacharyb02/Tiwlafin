@@ -33,23 +33,28 @@ export default function Print({
   )
 }
 
-export function CameraIcon({ size = 52 }: { size?: number }) {
+export function CameraIcon({ size = 66 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden>
-      <path
-        d="M17 10h14l3 5h6a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V18a3 3 0 0 1 3-3h6l3-5Z"
-        stroke="currentColor"
-        strokeWidth="2.6"
-        strokeLinejoin="round"
-      />
-      <circle cx="24" cy="26.5" r="7.5" stroke="currentColor" strokeWidth="2.6" />
+    // Same glyph as the brand logo: solid white body, coral lens and flash dot
+    <svg width={size * 1.3} height={size * 1.3} viewBox="0 0 64 64" aria-hidden>
+      <rect x="10" y="13" width="9" height="5" rx="2.5" fill="#fff" />
+      <path d="M24 14c0-2 1.6-3.5 3.6-3.5h9.6c2 0 3.6 1.5 4 3.5l.6 2.5H22.6Z" fill="#fff" />
+      <rect x="5" y="17" width="54" height="36" rx="9" fill="#fff" />
+      <circle cx="31" cy="35" r="10.5" fill="var(--coral)" />
+      <circle cx="50" cy="25.5" r="3.6" fill="var(--coral)" />
     </svg>
   )
 }
 
-/** Small circular coral logo with a white dot. */
-export function Logo() {
-  return <span className="logo" aria-hidden />
+const BASE = import.meta.env.BASE_URL
+
+/** Brand logo: the full lockup (camera icon + "tiwlafin"), or the icon alone. */
+export function Logo({ variant = 'full', className = '' }: { variant?: 'full' | 'icon'; className?: string }) {
+  return variant === 'icon' ? (
+    <img className={`logo-icon ${className}`} src={`${BASE}logo-icon.png`} alt="" aria-hidden />
+  ) : (
+    <img className={`logo-full ${className}`} src={`${BASE}logo.png`} alt="Tiwlafin" />
+  )
 }
 
 /** Global analog grain (fixed, non-interactive). */

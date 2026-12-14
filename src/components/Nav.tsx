@@ -6,9 +6,8 @@ type Item = { label: string; onClick?: () => void; href?: string }
 export default function Nav({ links = [], cta }: { links?: Item[]; cta?: Item }) {
   return (
     <nav className="nav no-print">
-      <a className="nav-brand" href="#/">
+      <a className="nav-brand" href="#/" aria-label="Tiwlafin, accueil">
         <Logo />
-        <span>Tiwlafin</span>
       </a>
       <div className="nav-links">
         {links.map((l) =>

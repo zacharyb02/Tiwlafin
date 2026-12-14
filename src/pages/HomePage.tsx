@@ -5,7 +5,7 @@ import { useReveal } from '../lib/useReveal'
 import LoginForm from '../components/LoginForm'
 import Nav from '../components/Nav'
 import Faq from '../components/Faq'
-import { Blobs } from '../components/Print'
+import { Blobs, Logo } from '../components/Print'
 
 export default function HomePage() {
   const session = useSession()
@@ -172,7 +172,8 @@ export default function HomePage() {
       </section>
 
       <footer className="footer">
-        <span className="hand">Tiwlafin</span>
+        <Logo />
+        <span className="hand">la soirée, en photos</span>
       </footer>
     </main>
   )
