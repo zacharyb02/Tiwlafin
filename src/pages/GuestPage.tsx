@@ -6,6 +6,7 @@ import {
   type EventRow,
   type Photo,
 } from '../lib/supabase'
+import { compressImage } from '../lib/image'
 
 type Status = 'idle' | 'uploading' | 'done' | 'error'
 
@@ -64,22 +65,30 @@ export default function GuestPage({ code }: { code: string }) {
     if (!file || !event) return
 
     setStatus('uploading')
-    setMessage('Envoi en cours…')
+    setMessage('Préparation de la photo…')
     const path = `${event.id}/${crypto.randomUUID()}.jpg`
     try {
+      const blob = await compressImage(file)
+
+      setMessage('Envoi en cours…')
       const { error: upErr } = await supabase.storage
         .from(BUCKET)
-        .upload(path, file, { contentType: file.type || 'image/jpeg' })
+        .upload(path, blob, { contentType: blob.type || 'image/jpeg' })
       if (upErr) throw upErr
 
-      const { error: insErr } = await supabase
+      const { data: row, error: insErr } = await supabase
         .from('photos')
         .insert({ event_id: event.id, path })
+        .select('id, event_id, path, created_at, hidden')
+        .single()
       if (insErr) throw insErr
 
+      // Show it at the top right away, then refresh the rest quietly
+      const [fresh] = await withSignedUrls([row])
+      if (fresh) setPhotos((prev) => [fresh, ...prev.filter((p) => p.id !== fresh.id)])
       setStatus('done')
       setMessage('Envoyée !')
-      await loadPhotos(event.id)
+      loadPhotos(event.id)
     } catch (err) {
       console.error(err)
       setStatus('error')
@@ -113,7 +122,13 @@ export default function GuestPage({ code }: { code: string }) {
       <h1>{event.name}</h1>
 
       <label className={`big-button ${status === 'uploading' ? 'busy' : ''}`}>
-        {status === 'uploading' ? 'Envoi…' : '📷 Prendre une photo'}
+        {status === 'uploading' ? (
+          <>
+            <span className="spinner" aria-hidden /> Envoi…
+          </>
+        ) : (
+          '📷 Prendre une photo'
+        )}
         <input
           type="file"
           accept="image/*"

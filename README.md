@@ -19,6 +19,16 @@ Paste into the SQL editor, in order:
 
 Then open `http://localhost:5173/#/e/<code>`.
 
+## Deploy (static host)
+
+Any static host works (hash routing, no rewrite rules needed).
+
+- Build command: `npm run build`
+- Output directory: `dist`
+- Environment variables:
+  - `VITE_SUPABASE_URL` = `https://<project>.supabase.co`
+  - `VITE_SUPABASE_ANON_KEY` = the **publishable / anon** key (never the secret / service_role key)
+
 ## Where each thing lives
 
 - **The app** → static host (public URL: _to fill after deploy_).
